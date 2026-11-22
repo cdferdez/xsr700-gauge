@@ -11,13 +11,24 @@ pub fn build(b: *std.Build) void {
     });
     core.addAnonymousImport("yamaha5_vectors", .{ .root_source_file = b.path("testdata/yamaha5_vectors.json") });
 
+    const bike_name = b.option([]const u8, "bike", "Target bike profile from src/bikes/ (default: xsr700_2025)") orelse "xsr700_2025";
+    const bike = b.createModule(.{
+        .root_source_file = b.path(b.fmt("src/bikes/{s}.zig", .{bike_name})),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{.{ .name = "core", .module = core }},
+    });
+
     const sim = b.addExecutable(.{
         .name = "gauge-sim",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
-            .imports = &.{.{ .name = "core", .module = core }},
+            .imports = &.{
+                .{ .name = "core", .module = core },
+                .{ .name = "bike", .module = bike },
+            },
         }),
     });
     b.installArtifact(sim);
@@ -30,6 +41,8 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run all tests");
     const core_tests = b.addTest(.{ .root_module = core });
     test_step.dependOn(&b.addRunArtifact(core_tests).step);
+    const bike_tests = b.addTest(.{ .root_module = bike });
+    test_step.dependOn(&b.addRunArtifact(bike_tests).step);
     const sim_tests = b.addTest(.{ .root_module = sim.root_module });
     test_step.dependOn(&b.addRunArtifact(sim_tests).step);
 

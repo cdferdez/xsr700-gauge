@@ -1,5 +1,5 @@
 const std = @import("std");
-const yamaha5 = @import("protocols/yamaha5.zig");
+const yamaha5 = @import("yamaha5.zig");
 
 const testing = std.testing;
 

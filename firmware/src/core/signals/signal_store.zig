@@ -1,7 +1,8 @@
 const std = @import("std");
 const gear = @import("gear.zig");
-const telemetry = @import("telemetry.zig");
-const Reading = @import("reading.zig").Reading;
+const units = @import("../units.zig");
+const State = @import("../state.zig").State;
+const Reading = @import("../reading.zig").Reading;
 
 fn Signal(comptime T: type) type {
     return struct {
@@ -46,16 +47,16 @@ pub const SignalStore = struct {
         }
     }
 
-    pub fn state(self: *const SignalStore, now_ms: u32) telemetry.State {
+    pub fn state(self: *const SignalStore, now_ms: u32) State {
         const max_age = self.stale_after_ms;
         const rpm = self.rpm.fresh(now_ms, max_age);
-        const mph = if (self.speed_kmh.fresh(now_ms, max_age)) |kmh| telemetry.kmhToMph(kmh) else null;
+        const mph = if (self.speed_kmh.fresh(now_ms, max_age)) |kmh| units.kmhToMph(kmh) else null;
         const neutral = self.neutral.fresh(now_ms, max_age) orelse false;
 
         return .{
             .rpm = rpm,
             .speed_mph = mph,
-            .coolant_f = if (self.coolant_c.fresh(now_ms, max_age)) |c| telemetry.coolantCtoF(c) else null,
+            .coolant_f = if (self.coolant_c.fresh(now_ms, max_age)) |c| units.coolantCtoF(c) else null,
             .gear = self.pickGear(rpm, mph, neutral, now_ms),
             .lamps = .{
                 .neutral = neutral,
@@ -74,14 +75,24 @@ pub const SignalStore = struct {
 };
 
 const testing = std.testing;
-const profile = @import("profile.zig");
+
+const meters_per_mile = 1609.344;
+
+const rpm_per_mph_drivetrain = gear.Drivetrain{
+    .primary = 1,
+    .gears = .{ 200, 150, 100, 80, 60, 50 },
+    .final = 1,
+    .tire_circumference_m = meters_per_mile / 60.0,
+};
+
+const test_detector = gear.GearDetector.init(rpm_per_mph_drivetrain, 0.04, .{ .rpm = 50, .mph = 0.621371 }) catch unreachable;
 
 fn testStore() SignalStore {
-    return .{ .detector = profile.detector, .stale_after_ms = 500 };
+    return .{ .detector = test_detector, .stale_after_ms = 500 };
 }
 
 fn applyFourthGear(f: *SignalStore, now_ms: u32) void {
-    f.apply(.{ .rpm = 2700 }, now_ms);
+    f.apply(.{ .rpm = 2400 }, now_ms);
     f.apply(.{ .speed_kmh = 48 }, now_ms);
     f.apply(.{ .coolant_c = 90 }, now_ms);
     f.apply(.{ .engine_error = 0 }, now_ms);
@@ -92,7 +103,7 @@ test "readings become display state" {
     applyFourthGear(&f, 0);
     const s = f.state(0);
 
-    try testing.expectEqual(@as(?u16, 2700), s.rpm);
+    try testing.expectEqual(@as(?u16, 2400), s.rpm);
     try testing.expectApproxEqAbs(@as(f32, 29.83), s.speed_mph.?, 0.01);
     try testing.expectEqual(@as(?i16, 194), s.coolant_f);
     try testing.expectEqual(@as(?u3, 4), s.gear);
@@ -131,7 +142,7 @@ test "the neutral switch blanks the gear and lights the lamp" {
 test "signals go stale" {
     var f = testStore();
     applyFourthGear(&f, 0);
-    try testing.expectEqual(@as(?u16, 2700), f.state(500).rpm);
+    try testing.expectEqual(@as(?u16, 2400), f.state(500).rpm);
 
     const s = f.state(501);
     try testing.expectEqual(@as(?u16, null), s.rpm);
@@ -150,6 +161,6 @@ test "staleness survives the millisecond clock wrapping" {
     var f = testStore();
     const before_wrap = std.math.maxInt(u32) - 100;
     applyFourthGear(&f, before_wrap);
-    try testing.expectEqual(@as(?u16, 2700), f.state(200).rpm);
+    try testing.expectEqual(@as(?u16, 2400), f.state(200).rpm);
     try testing.expectEqual(@as(?u16, null), f.state(500).rpm);
 }

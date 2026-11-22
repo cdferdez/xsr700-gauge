@@ -20,6 +20,27 @@ Each step is sized for one sitting of about 1–3 hours. Stages A and B need no 
 
 ---
 
+## Source layout
+
+File paths in the step descriptions are as originally built; the code has since been reorganized into:
+
+```
+firmware/src/
+  main.zig                 desktop simulator entry point
+  core/                    module "core": portable logic that knows no specific bike
+    core.zig               public API
+    reading.zig            Reading (input boundary)
+    state.zig              State, Lamps (output boundary)
+    units.zig              unit conversions
+    serial.zig + serial/   protocol contract, FrameReader, yamaha5
+    signals.zig + signals/ SignalStore, gear, smoothing
+  bikes/                   module "bike": one file per target, chosen with -Dbike=<name>
+    xsr700_2025.zig
+  sources/ ui/ platform/   later stages, each its own module
+```
+
+`build.zig` gives each module only the imports it may use, so a forbidden import is a compile error.
+
 ## Stage A: Zig foundations and the bike's data (terminal only)
 
 **A1. Project skeleton**
@@ -71,7 +92,7 @@ Each step is sized for one sitting of about 1–3 hours. Stages A and B need no 
 
 **A8. Smoothing**
 - Learn: exponential moving average, rate limiting, time-step independence (dt), and why a raw signal makes a jittery gauge.
-- Build: `src/core/smoothing.zig` with tests, used inside `signal_store.zig` after the gear calculation (gear is computed from raw values). Add a short gear hold so the readout doesn't blank during a shift.
+- Build: `src/core/signals/smoothing.zig` with tests, used inside `signal_store.zig` after the gear calculation (gear is computed from raw values). Add a short gear hold so the readout doesn't blank during a shift.
 - Done when: a noisy input test produces a smooth output that still reaches its target within N ms.
 - Explain it back: what's the trade-off between smoothness and lag?
 
@@ -141,7 +162,7 @@ Each step is sized for one sitting of about 1–3 hours. Stages A and B need no 
 ---
 
 ## Rules that keep it portable
-`core/` and `sources/` never import LVGL or SDL. Sources and protocols emit `Reading`s and never touch `State`; only `signal_store.zig` writes `State`. `ui/` only reads `State`. Unverified bike facts live in `profile.zig`. Only `platform/sim.zig` knows it's running on a Mac.
+`core/` and `sources/` never import LVGL or SDL. Sources and protocols emit `Reading`s and never touch `State`; only `signal_store.zig` writes `State`. `ui/` only reads `State`. Unverified bike facts live in `src/bikes/<bike>.zig`; `core` never imports a bike. Only `platform/sim.zig` knows it's running on a Mac.
 
 ## Risks
 - **C1 (translate-c on LVGL headers) is the biggest unknown.** The fallback is a small C shim.

@@ -54,6 +54,6 @@ Zig version is pinned in `firmware/.zigversion` (0.17.1).
 ```sh
 cd firmware
 zig build test          # all unit tests, including generated vectors
-zig build run           # desktop simulator
+zig build run           # desktop simulator (-Dbike=<file in src/bikes/>, default xsr700_2025)
 zig build vectors       # regenerate testdata/ (run inside the conda env)
 ```

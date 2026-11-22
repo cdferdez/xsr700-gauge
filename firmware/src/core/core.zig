@@ -1,16 +1,17 @@
 pub const version = "0.1.0";
 
-pub const telemetry = @import("telemetry.zig");
-pub const reading = @import("reading.zig");
-pub const protocol = @import("protocols/protocol.zig");
-pub const yamaha5 = @import("protocols/yamaha5.zig");
-pub const frame_reader = @import("frame_reader.zig");
-pub const gear = @import("gear.zig");
-pub const signal_store = @import("signal_store.zig");
-pub const profile = @import("profile.zig");
+pub const Reading = @import("reading.zig").Reading;
+pub const State = @import("state.zig").State;
+pub const Lamps = @import("state.zig").Lamps;
+pub const units = @import("units.zig");
+
+pub const serial = @import("serial.zig");
+pub const signals = @import("signals.zig");
 
 test {
-    @import("std").testing.refAllDecls(@This());
-    _ = @import("yamaha5_vectors_test.zig");
-    _ = @import("end_to_end_test.zig");
+    _ = @import("reading.zig");
+    _ = @import("state.zig");
+    _ = units;
+    _ = serial;
+    _ = signals;
 }

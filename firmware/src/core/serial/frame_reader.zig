@@ -1,5 +1,5 @@
 const std = @import("std");
-const protocol = @import("protocols/protocol.zig");
+const protocol = @import("protocol.zig");
 
 pub const Stats = struct {
     frames: u32 = 0,
@@ -112,7 +112,7 @@ pub fn FrameReader(comptime P: type) type {
 }
 
 const testing = std.testing;
-const yamaha5 = @import("protocols/yamaha5.zig");
+const yamaha5 = @import("yamaha5.zig");
 
 const Reader = FrameReader(yamaha5);
 const Frame = yamaha5.Frame;

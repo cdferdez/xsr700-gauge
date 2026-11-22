@@ -16,9 +16,9 @@ Source: [terrafirma2021/Yamaha-DataLogger](https://github.com/terrafirma2021/Yam
 mid-2000s 5-speed single with no gear display. Yamaha may share this diagnostic stream
 across models, but **treat the whole frame layout below as a hypothesis for the XSR700**:
 frame length, byte order, scaling, offsets and baud rate are all open.
-`firmware/src/core/protocols/yamaha5.zig` implements this hypothesis. If real captures
+`firmware/src/core/serial/yamaha5.zig` implements this hypothesis. If real captures
 show a different frame, `FrameReader` never locks (`bytes_skipped` keeps climbing).
-The fix is a new protocol file plus a one-line change in `firmware/src/core/profile.zig`,
+The fix is a new protocol file plus a one-line change in `firmware/src/bikes/xsr700_2025.zig`,
 which also holds every other unverified constant (speed scale, drivetrain, tire).
 
 - UART, **~16040 baud** (code uses `Serial1.begin(16040, SERIAL_8N1, ...)`), 8N1, 12 V single wire.
@@ -104,7 +104,7 @@ Expected per typical Yamaha meters; **confirm in the service manual wiring diagr
 4. **Wiring diagram:** look for a gear position sensor on the engine harness, and note whether it goes to the ECU or to the meter.
 
 **Impact:**
-- **No sensor:** `firmware/src/core/gear.zig` is what the stock meter does too, and the only option.
+- **No sensor:** `firmware/src/core/signals/gear.zig` is what the stock meter does too, and the only option.
 - **Sensor → ECU, gear in a data stream:** read it directly; keep `gear.zig` as a cross-check.
 - **Sensor → ECU only, not in any stream we can read:** Stage 1 keeps using `gear.zig`.
 - **Sensor → meter:** Stage 2 must read that wire (likely an analog voltage per gear); Stage 1 could tap it.

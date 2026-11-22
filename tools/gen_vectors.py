@@ -1,7 +1,7 @@
 """Generate K-line frame test vectors for the Zig decoder.
 
 The reference decoder here is written from the protocol notes in
-docs/research/data-sources.md (UNVERIFIED), independently of firmware/src/core/protocols/yamaha5.zig.
+docs/research/data-sources.md (UNVERIFIED), independently of firmware/src/core/serial/yamaha5.zig.
 """
 
 from __future__ import annotations
