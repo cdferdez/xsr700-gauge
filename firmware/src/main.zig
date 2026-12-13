@@ -6,7 +6,7 @@ pub fn main(init: std.process.Init) !void {
     _ = init;
 
     var reader = core.serial.FrameReader(bike.protocol){};
-    var store = core.signals.SignalStore{ .detector = bike.detector, .stale_after_ms = bike.stale_after_ms };
+    var store = core.signals.SignalStore.init(bike.detector, bike.tuning);
 
     const frame = bike.protocol.withChecksum(.{ 54, 48, 0, 120 });
     for (frame ++ frame ++ frame) |byte| {

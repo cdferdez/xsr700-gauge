@@ -1,5 +1,6 @@
 const std = @import("std");
 const gear = @import("gear.zig");
+const smoothing = @import("smoothing.zig");
 const units = @import("../units.zig");
 const State = @import("../state.zig").State;
 const Reading = @import("../reading.zig").Reading;
@@ -24,10 +25,21 @@ fn Signal(comptime T: type) type {
     };
 }
 
+/// Timing knobs for one bike and display.
+pub const Tuning = struct {
+    /// A signal not refreshed within this long is shown as unknown.
+    stale_after_ms: u32,
+    rpm_tau_ms: f32,
+    speed_tau_ms: f32,
+    /// How long the last calculated gear stays up while the calculation has
+    /// no answer, e.g. with the clutch pulled during a shift.
+    gear_hold_ms: u32,
+};
+
 /// The only place Readings become display State.
 pub const SignalStore = struct {
     detector: gear.GearDetector,
-    stale_after_ms: u32,
+    tuning: Tuning,
 
     rpm: Signal(u16) = .{},
     speed_kmh: Signal(f32) = .{},
@@ -36,10 +48,31 @@ pub const SignalStore = struct {
     sensor_gear: Signal(?u3) = .{},
     neutral: Signal(bool) = .{},
 
+    calculated_gear: Signal(u3) = .{},
+    rpm_shown: smoothing.Ema,
+    speed_shown: smoothing.Ema,
+
+    pub fn init(detector: gear.GearDetector, tuning: Tuning) SignalStore {
+        return .{
+            .detector = detector,
+            .tuning = tuning,
+            .rpm_shown = .{ .tau_ms = tuning.rpm_tau_ms },
+            .speed_shown = .{ .tau_ms = tuning.speed_tau_ms },
+        };
+    }
+
     pub fn apply(self: *SignalStore, reading: Reading, now_ms: u32) void {
         switch (reading) {
-            .rpm => |v| self.rpm.set(v, now_ms),
-            .speed_kmh => |v| self.speed_kmh.set(v, now_ms),
+            .rpm => |v| {
+                self.rpm.set(v, now_ms);
+                _ = self.rpm_shown.update(@floatFromInt(v), now_ms);
+                self.calculateGear(now_ms);
+            },
+            .speed_kmh => |v| {
+                self.speed_kmh.set(v, now_ms);
+                _ = self.speed_shown.update(v, now_ms);
+                self.calculateGear(now_ms);
+            },
             .coolant_c => |v| self.coolant_c.set(v, now_ms),
             .engine_error => |v| self.engine_error.set(v, now_ms),
             .gear => |v| self.sensor_gear.set(v, now_ms),
@@ -47,17 +80,25 @@ pub const SignalStore = struct {
         }
     }
 
+    fn calculateGear(self: *SignalStore, now_ms: u32) void {
+        const max_age = self.tuning.stale_after_ms;
+        const rpm = self.rpm.fresh(now_ms, max_age) orelse return;
+        const kmh = self.speed_kmh.fresh(now_ms, max_age) orelse return;
+        const g = self.detector.gear(rpm, units.kmhToMph(kmh)) orelse return;
+        self.calculated_gear.set(g, now_ms);
+    }
+
     pub fn state(self: *const SignalStore, now_ms: u32) State {
-        const max_age = self.stale_after_ms;
-        const rpm = self.rpm.fresh(now_ms, max_age);
-        const mph = if (self.speed_kmh.fresh(now_ms, max_age)) |kmh| units.kmhToMph(kmh) else null;
+        const max_age = self.tuning.stale_after_ms;
+        const rpm_fresh = self.rpm.fresh(now_ms, max_age) != null;
+        const speed_fresh = self.speed_kmh.fresh(now_ms, max_age) != null;
         const neutral = self.neutral.fresh(now_ms, max_age) orelse false;
 
         return .{
-            .rpm = rpm,
-            .speed_mph = mph,
+            .rpm = if (rpm_fresh) @as(u16, @intFromFloat(@round(self.rpm_shown.value.?))) else null,
+            .speed_mph = if (speed_fresh) units.kmhToMph(self.speed_shown.value.?) else null,
             .coolant_f = if (self.coolant_c.fresh(now_ms, max_age)) |c| units.coolantCtoF(c) else null,
-            .gear = self.pickGear(rpm, mph, neutral, now_ms),
+            .gear = self.pickGear(rpm_fresh and speed_fresh, neutral, now_ms),
             .lamps = .{
                 .neutral = neutral,
                 .engine_warning = if (self.engine_error.fresh(now_ms, max_age)) |e| e != 0 else false,
@@ -65,12 +106,10 @@ pub const SignalStore = struct {
         };
     }
 
-    fn pickGear(self: *const SignalStore, rpm: ?u16, mph: ?f32, neutral: bool, now_ms: u32) ?u3 {
-        if (self.sensor_gear.fresh(now_ms, self.stale_after_ms)) |sensed| return sensed;
-        if (neutral) return null;
-        const r = rpm orelse return null;
-        const m = mph orelse return null;
-        return self.detector.gear(r, m);
+    fn pickGear(self: *const SignalStore, moving_data: bool, neutral: bool, now_ms: u32) ?u3 {
+        if (self.sensor_gear.fresh(now_ms, self.tuning.stale_after_ms)) |sensed| return sensed;
+        if (neutral or !moving_data) return null;
+        return self.calculated_gear.fresh(now_ms, self.tuning.gear_hold_ms);
     }
 };
 
@@ -87,8 +126,15 @@ const rpm_per_mph_drivetrain = gear.Drivetrain{
 
 const test_detector = gear.GearDetector.init(rpm_per_mph_drivetrain, 0.04, .{ .rpm = 50, .mph = 0.621371 }) catch unreachable;
 
+const test_tuning = Tuning{
+    .stale_after_ms = 500,
+    .rpm_tau_ms = 100,
+    .speed_tau_ms = 300,
+    .gear_hold_ms = 1000,
+};
+
 fn testStore() SignalStore {
-    return .{ .detector = test_detector, .stale_after_ms = 500 };
+    return SignalStore.init(test_detector, test_tuning);
 }
 
 fn applyFourthGear(f: *SignalStore, now_ms: u32) void {
@@ -163,4 +209,42 @@ test "staleness survives the millisecond clock wrapping" {
     applyFourthGear(&f, before_wrap);
     try testing.expectEqual(@as(?u16, 2400), f.state(200).rpm);
     try testing.expectEqual(@as(?u16, null), f.state(500).rpm);
+}
+
+test "the shown rpm is smoothed while the gear uses raw readings" {
+    var f = testStore();
+    applyFourthGear(&f, 0);
+    f.apply(.{ .rpm = 3000 }, 20);
+    f.apply(.{ .speed_kmh = 48 }, 20);
+    const s = f.state(20);
+
+    try testing.expect(s.rpm.? > 2400 and s.rpm.? < 2600);
+    try testing.expectEqual(@as(?u3, 3), s.gear);
+}
+
+test "the shown rpm reaches a new steady value" {
+    var f = testStore();
+    applyFourthGear(&f, 0);
+    var t: u32 = 10;
+    while (t <= 500) : (t += 10) f.apply(.{ .rpm = 3000 }, t);
+    try testing.expectEqual(@as(?u16, 2996), f.state(500).rpm);
+}
+
+test "the gear holds through a shift" {
+    var f = testStore();
+    applyFourthGear(&f, 0);
+    f.apply(.{ .rpm = 2000 }, 300);
+    f.apply(.{ .speed_kmh = 48 }, 300);
+    try testing.expectEqual(@as(?u3, 4), f.state(300).gear);
+
+    f.apply(.{ .rpm = 2000 }, 1001);
+    f.apply(.{ .speed_kmh = 48 }, 1001);
+    try testing.expectEqual(@as(?u3, null), f.state(1001).gear);
+}
+
+test "the neutral switch is not held" {
+    var f = testStore();
+    applyFourthGear(&f, 0);
+    f.apply(.{ .neutral = true }, 100);
+    try testing.expectEqual(@as(?u3, null), f.state(100).gear);
 }

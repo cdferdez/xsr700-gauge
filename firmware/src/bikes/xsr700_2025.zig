@@ -29,13 +29,18 @@ pub const detector = gear.GearDetector.init(drivetrain, gear_tolerance, .{
     .mph = core.units.kmhToMph(scaling.kmh_per_speed_count),
 }) catch unreachable;
 
-pub const stale_after_ms = 500;
+pub const tuning = core.signals.Tuning{
+    .stale_after_ms = 500,
+    .rpm_tau_ms = 100,
+    .speed_tau_ms = 300,
+    .gear_hold_ms = 1000,
+};
 
 const testing = std.testing;
 
 test "bytes become display state through this bike's configuration" {
     var reader = core.serial.FrameReader(protocol){};
-    var store = core.signals.SignalStore{ .detector = detector, .stale_after_ms = stale_after_ms };
+    var store = core.signals.SignalStore.init(detector, tuning);
 
     const frame = protocol.withChecksum(.{ 54, 48, 0, 120 });
     const garbage = [_]u8{ 0x13, 0x37 };

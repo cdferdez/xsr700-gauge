@@ -92,7 +92,7 @@ firmware/src/
 
 **A8. Smoothing**
 - Learn: exponential moving average, rate limiting, time-step independence (dt), and why a raw signal makes a jittery gauge.
-- Build: `src/core/signals/smoothing.zig` with tests, used inside `signal_store.zig` after the gear calculation (gear is computed from raw values). Add a short gear hold so the readout doesn't blank during a shift.
+- Build: `src/core/signals/smoothing.zig` (a time-based `Ema`) with tests, used inside `signal_store.zig` for the shown rpm and speed. The gear is calculated from the raw values, and the last calculated gear is held for `gear_hold_ms` so the readout doesn't blank during a shift. All timing knobs live in a `Tuning` struct supplied by the bike file.
 - Done when: a noisy input test produces a smooth output that still reaches its target within N ms.
 - Explain it back: what's the trade-off between smoothness and lag?
 
