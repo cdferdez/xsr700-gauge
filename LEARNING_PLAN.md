@@ -100,7 +100,7 @@ firmware/src/
 
 **B1. A synthetic ride (Python)**
 - Learn: a simple vehicle model: throttle → RPM → shift points → speed through the gear ratios.
-- Build: `tools/make_ride.py` writes `captures/synthetic/ride_01.csv` with what a bike would send, in metric (t_ms, rpm, speed_kmh, coolant_c, fuel_pct), plus a `true_gear` column for checking `gear.zig`. Optionally plot it with matplotlib.
+- Build: `tools/make_ride.py` writes `captures/synthetic/ride_01.csv` with every input the gauge reads, in metric and quantized like the bike sends it (t_ms, rpm, speed_kmh, coolant_c, fuel_pct, neutral), plus a `true_gear` column for checking `gear.zig`. `--plot` saves a matplotlib chart.
 - Done when: the plot looks like a believable ride (sawtooth RPM, rising speed).
 - Explain it back: why does RPM drop on each upshift?
 

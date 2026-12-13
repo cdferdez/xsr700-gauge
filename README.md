@@ -43,6 +43,7 @@ conda create -n xsr700-gauge python=3.14
 conda activate xsr700-gauge
 pip install --group dev
 mypy                    # type-checks tools/ (config in pyproject.toml)
+python tools/make_ride.py --plot ride.png   # regenerate captures/synthetic/ride_01.csv
 ```
 
 To add a package, list it under `[dependency-groups]` in `pyproject.toml` and rerun `pip install --group dev`.
