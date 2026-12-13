@@ -18,7 +18,7 @@ across models, but **treat the whole frame layout below as a hypothesis for the 
 frame length, byte order, scaling, offsets and baud rate are all open.
 `firmware/src/core/serial/yamaha5.zig` implements this hypothesis. If real captures
 show a different frame, `FrameReader` never locks (`bytes_skipped` keeps climbing).
-The fix is a new protocol file plus a one-line change in `firmware/src/bikes/xsr700_2025.zig`,
+The fix is a new protocol file plus a one-line change in `bikes/xsr700_2025/bike.zon` (plus an entry in `Protocol` in `firmware/src/bike.zig`),
 which also holds every other unverified constant (speed scale, drivetrain, tire).
 
 - UART, **~16040 baud** (code uses `Serial1.begin(16040, SERIAL_8N1, ...)`), 8N1, 12 V single wire.

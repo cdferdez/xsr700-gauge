@@ -15,7 +15,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const s = store.state(0);
-    std.debug.print("XSR700 gauge (core v{s}, bike: {s})\n", .{ core.version, bike.name });
+    std.debug.print("gauge-sim (core v{s}, bike: {s})\n", .{ core.version, bike.name });
     std.debug.print("rpm={?d} mph={?d:.1} gear={?d} coolant={?d}F\n", .{ s.rpm, s.speed_mph, s.gear, s.coolant_f });
 }
 

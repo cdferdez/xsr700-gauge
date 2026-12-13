@@ -34,12 +34,19 @@ firmware/src/
     units.zig              unit conversions
     serial.zig + serial/   protocol contract, FrameReader, yamaha5
     signals.zig + signals/ SignalStore, gear, smoothing
-  bikes/                   module "bike": one file per target, chosen with -Dbike=<name>
-    xsr700_2025.zig
+  bike.zig                 module "bike": turns the chosen bikes/<name>/bike.zon into typed config
   sources/ ui/ platform/   later stages, each its own module
 ```
 
 `build.zig` gives each module only the imports it may use, so a forbidden import is a compile error.
+
+Bike data lives outside the firmware, shared with the Python tools:
+
+```
+bikes/<name>/
+  bike.zon                 what the gauge needs: drivetrain, ECU protocol, gauge tuning
+  sim.zon                  only for tools/make_ride.py: engine, body, coolant, fuel, sensors, rider
+```
 
 ## Stage A: Zig foundations and the bike's data (terminal only)
 
@@ -162,7 +169,7 @@ firmware/src/
 ---
 
 ## Rules that keep it portable
-`core/` and `sources/` never import LVGL or SDL. Sources and protocols emit `Reading`s and never touch `State`; only `signal_store.zig` writes `State`. `ui/` only reads `State`. Unverified bike facts live in `src/bikes/<bike>.zig`; `core` never imports a bike. Only `platform/sim.zig` knows it's running on a Mac.
+`core/` and `sources/` never import LVGL or SDL. Sources and protocols emit `Reading`s and never touch `State`; only `signal_store.zig` writes `State`. `ui/` only reads `State`. Unverified bike facts live in `bikes/<name>/`; `core` never imports a bike. Only `platform/sim.zig` knows it's running on a Mac.
 
 ## Risks
 - **C1 (translate-c on LVGL headers) is the biggest unknown.** The fallback is a small C shim.

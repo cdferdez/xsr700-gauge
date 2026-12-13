@@ -11,13 +11,14 @@ pub fn build(b: *std.Build) void {
     });
     core.addAnonymousImport("yamaha5_vectors", .{ .root_source_file = b.path("testdata/yamaha5_vectors.json") });
 
-    const bike_name = b.option([]const u8, "bike", "Target bike profile from src/bikes/ (default: xsr700_2025)") orelse "xsr700_2025";
+    const bike_name = b.option([]const u8, "bike", "Folder in ../bikes/ to build for (default: xsr700_2025)") orelse "xsr700_2025";
     const bike = b.createModule(.{
-        .root_source_file = b.path(b.fmt("src/bikes/{s}.zig", .{bike_name})),
+        .root_source_file = b.path("src/bike.zig"),
         .target = target,
         .optimize = optimize,
         .imports = &.{.{ .name = "core", .module = core }},
     });
+    bike.addAnonymousImport("bike_spec", .{ .root_source_file = b.path(b.fmt("../bikes/{s}/bike.zon", .{bike_name})) });
 
     const sim = b.addExecutable(.{
         .name = "gauge-sim",

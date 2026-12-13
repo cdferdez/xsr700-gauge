@@ -1,0 +1,30 @@
+// 2025 Yamaha XSR700 (CP2): what the gauge needs to know about this bike.
+// Every value is UNVERIFIED until Phase 1; see docs/research/data-sources.md.
+.{
+    .name = "2025 Yamaha XSR700",
+
+    .drivetrain = .{
+        .primary = 1.925,
+        .gears = .{ 2.846, 2.125, 1.632, 1.300, 1.091, 0.964 },
+        .front_sprocket = 16,
+        .rear_sprocket = 43,
+        // Unloaded 180/55ZR17; the loaded rolling circumference is a few percent smaller.
+        .tire_circumference_m = 1.979,
+    },
+
+    .ecu = .{
+        .protocol = .yamaha5,
+        // Assumes one speed count is 1 km/h.
+        .kmh_per_speed_count = 1.0,
+    },
+
+    .gauge = .{
+        .gear_tolerance = 0.04,
+        .tuning = .{
+            .stale_after_ms = 500,
+            .rpm_tau_ms = 100,
+            .speed_tau_ms = 300,
+            .gear_hold_ms = 1000,
+        },
+    },
+}

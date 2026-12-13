@@ -1,0 +1,58 @@
+// 2025 Yamaha XSR700: figures used only by tools/make_ride.py.
+// Rough estimates; the goal is believable shapes, not lap times.
+.{
+    .engine = .{
+        .idle_rpm = 1300,
+        .limiter_rpm = 10000,
+        // Full-throttle crank torque as .{ rpm, Nm } points, joined by straight lines.
+        .torque_curve = .{
+            .{ 1000, 26 }, .{ 3000, 50 }, .{ 5000, 64 }, .{ 6500, 67 },
+            .{ 8000, 64 }, .{ 9000, 58 }, .{ 10000, 50 },
+        },
+        .engine_braking_nm = 6,
+        .engine_braking_nm_per_krpm = 2,
+        .free_rev_tau_s = 0.1,
+    },
+
+    .body = .{
+        // Bike plus rider.
+        .mass_kg = 270,
+        .drag_area_m2 = 0.6,
+        .rolling_coefficient = 0.015,
+    },
+
+    .coolant = .{
+        .start_c = 62,
+        .cruise_c = 88,
+        .full_throttle_rise_c = 7,
+        .stopped_rise_c = 6,
+        .tau_s = 90,
+    },
+
+    .fuel = .{
+        .tank_l = 14,
+        .start_l = 10,
+        .l_per_rev = 2.6e-5,
+    },
+
+    .sensors = .{
+        .rpm_noise = 25,
+        .speed_noise_kmh = 0.3,
+        // Unknown until the garage test in docs/research/data-sources.md.
+        .gear_sensor = false,
+    },
+
+    // How this bike tends to be ridden. Pairs are .{ at effort 0, at effort 1 }.
+    .rider = .{
+        .launch_rpm = .{ 1800, 4800 },
+        .upshift_rpm = .{ 4500, 8500 },
+        .downshift_rpm = 2600,
+        .cruise_min_rpm = 3200,
+        .clutch_in_rpm = 2300,
+        .upshift_s = 0.3,
+        .downshift_s = 0.4,
+        .lever_click_s = 0.3,
+        .stop_brake_ms2 = 3.0,
+        .slow_down_brake_ms2 = 1.5,
+    },
+}

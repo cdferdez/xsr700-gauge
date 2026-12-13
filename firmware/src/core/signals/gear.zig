@@ -1,13 +1,14 @@
 const std = @import("std");
 
-pub const gear_count = 6;
+/// A gear is reported as a u3, so 1 through 7.
+pub const max_gears = std.math.maxInt(u3);
 
 const meters_per_mile = 1609.344;
 
 pub const Drivetrain = struct {
     primary: f32,
     /// Ordered 1st to top gear.
-    gears: [gear_count]f32,
+    gears: []const f32,
     final: f32,
     tire_circumference_m: f32,
 
@@ -37,20 +38,33 @@ const Band = struct {
 };
 
 pub const GearDetector = struct {
-    bands: [gear_count]Band,
+    band_storage: [max_gears]Band,
+    gear_count: u3,
     half_rpm: f32,
     half_mph: f32,
 
-    pub fn init(dt: Drivetrain, tolerance: f32, res: Resolution) error{BandsOverlap}!GearDetector {
-        var bands: [gear_count]Band = undefined;
-        for (&bands, 0..) |*b, i| {
+    pub fn init(dt: Drivetrain, tolerance: f32, res: Resolution) error{ BadGearCount, BandsOverlap }!GearDetector {
+        if (dt.gears.len == 0 or dt.gears.len > max_gears) return error.BadGearCount;
+
+        var self = GearDetector{
+            .band_storage = undefined,
+            .gear_count = @intCast(dt.gears.len),
+            .half_rpm = res.rpm / 2,
+            .half_mph = res.mph / 2,
+        };
+        const active = self.band_storage[0..self.gear_count];
+        for (active, 0..) |*b, i| {
             const expected = dt.rpmPerMph(i);
             b.* = .{ .lo = expected * (1 - tolerance), .hi = expected * (1 + tolerance) };
         }
-        for (bands[0 .. gear_count - 1], bands[1..]) |lower_gear, higher_gear| {
+        for (active[0 .. active.len - 1], active[1..]) |lower_gear, higher_gear| {
             if (higher_gear.hi >= lower_gear.lo) return error.BandsOverlap;
         }
-        return .{ .bands = bands, .half_rpm = res.rpm / 2, .half_mph = res.mph / 2 };
+        return self;
+    }
+
+    fn bands(self: *const GearDetector) []const Band {
+        return self.band_storage[0..self.gear_count];
     }
 
     /// null = neutral, clutch slipping or pulled, stopped, or too slow to tell.
@@ -62,11 +76,11 @@ pub const GearDetector = struct {
         const lo = (rpm_f - self.half_rpm) / (mph + self.half_mph);
         const hi = (rpm_f + self.half_rpm) / (mph - self.half_mph);
 
-        const index = for (self.bands, 0..) |b, i| {
+        const index = for (self.bands(), 0..) |b, i| {
             if (b.contains(ratio)) break i;
         } else return null;
 
-        for (self.bands, 0..) |b, i| {
+        for (self.bands(), 0..) |b, i| {
             if (i != index and b.overlaps(lo, hi)) return null;
         }
         return @intCast(index + 1);
@@ -77,7 +91,7 @@ const testing = std.testing;
 
 const cp2 = Drivetrain{
     .primary = 1.925,
-    .gears = .{ 2.846, 2.125, 1.632, 1.300, 1.091, 0.964 },
+    .gears = &.{ 2.846, 2.125, 1.632, 1.300, 1.091, 0.964 },
     .final = 43.0 / 16.0,
     .tire_circumference_m = 1.979,
 };
@@ -96,7 +110,7 @@ test "6th gear at 70 mph" {
 
 test "every gear at 30 mph" {
     const dt = cp2;
-    for (0..gear_count) |i| {
+    for (0..dt.gears.len) |i| {
         const rpm: u16 = @intFromFloat(@round(dt.rpmPerMph(i) * 30 / 50) * 50);
         try testing.expectEqual(@as(?u3, @intCast(i + 1)), detector.gear(rpm, 30));
     }
@@ -121,7 +135,7 @@ test "the same ratio is certain at speed but ambiguous when slow" {
 
 test "never reports the wrong gear under rpm and speed quantization" {
     const dt = cp2;
-    for (0..gear_count) |i| {
+    for (0..dt.gears.len) |i| {
         const want: u3 = @intCast(i + 1);
         for (4..720) |quarter_kmh| {
             const kmh = @as(f32, @floatFromInt(quarter_kmh)) / 4;
@@ -141,4 +155,22 @@ test "never reports the wrong gear under rpm and speed quantization" {
 
 test "a tolerance wide enough to overlap 5th and 6th is rejected" {
     try testing.expectError(error.BandsOverlap, GearDetector.init(cp2, 0.07, test_resolution));
+}
+
+test "a five-speed gearbox works" {
+    var five = cp2;
+    five.gears = cp2.gears[0..5];
+    const d = try GearDetector.init(five, 0.04, test_resolution);
+    try testing.expectEqual(@as(?u3, 5), d.gear(2300, 30));
+    try testing.expectEqual(@as(?u3, null), d.gear(2030, 30));
+}
+
+test "a gearbox with no gears or more than seven is rejected" {
+    var none = cp2;
+    none.gears = &.{};
+    try testing.expectError(error.BadGearCount, GearDetector.init(none, 0.04, test_resolution));
+
+    var eight = cp2;
+    eight.gears = &.{ 3, 2.5, 2, 1.7, 1.4, 1.2, 1, 0.9 };
+    try testing.expectError(error.BadGearCount, GearDetector.init(eight, 0.04, test_resolution));
 }

@@ -22,6 +22,7 @@ docs/
   manuals/      owner's manual(s); service manual goes here once purchased
 reference/      cloned open-source projects (read-only reference, check licenses)
 firmware/       Zig firmware + desktop simulator (chip TBD: RP2350 or ESP32-P4)
+bikes/          one folder per supported bike: bike.zon (firmware + tools), sim.zon (tools only)
 tools/          Python dev tooling (test-vector generation, ride synthesis)
 hardware/       KiCad schematics/PCB
 enclosure/      CAD + STL files
@@ -43,7 +44,7 @@ conda create -n xsr700-gauge python=3.14
 conda activate xsr700-gauge
 pip install --group dev
 mypy                    # type-checks tools/ (config in pyproject.toml)
-python tools/make_ride.py --plot ride.png   # regenerate captures/synthetic/ride_01.csv
+python tools/make_ride.py --plot ride.png   # regenerate captures/synthetic/<bike>/ride_01.csv (--bike <folder>)
 ```
 
 To add a package, list it under `[dependency-groups]` in `pyproject.toml` and rerun `pip install --group dev`.
@@ -55,6 +56,14 @@ Zig version is pinned in `firmware/.zigversion` (0.17.1).
 ```sh
 cd firmware
 zig build test          # all unit tests, including generated vectors
-zig build run           # desktop simulator (-Dbike=<file in src/bikes/>, default xsr700_2025)
+zig build run           # desktop simulator (-Dbike=<folder in bikes/>, default xsr700_2025)
 zig build vectors       # regenerate testdata/ (run inside the conda env)
 ```
+
+### Adding a bike
+
+1. Copy `bikes/xsr700_2025/` to `bikes/<new_name>/` and edit both files.
+2. `cd firmware && zig build test -Dbike=<new_name>`. A missing, misspelled or invalid value (for example, gear bands that overlap) is a compile error pointing into `bike.zon`.
+3. `python tools/make_ride.py --bike <new_name> --plot ride.png` and check that the plot looks like a believable ride.
+
+A new ECU protocol also needs a decoder in `firmware/src/core/serial/`, an entry in `Protocol` in `firmware/src/bike.zig`, and one in `PROTOCOLS` in `tools/bike_config.py`.
