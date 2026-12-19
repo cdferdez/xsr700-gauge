@@ -45,6 +45,7 @@ pub const SignalStore = struct {
     speed_kmh: Signal(f32) = .{},
     coolant_c: Signal(i16) = .{},
     engine_error: Signal(u8) = .{},
+    fuel_pct: Signal(u8) = .{},
     sensor_gear: Signal(?u3) = .{},
     neutral: Signal(bool) = .{},
 
@@ -75,6 +76,7 @@ pub const SignalStore = struct {
             },
             .coolant_c => |v| self.coolant_c.set(v, now_ms),
             .engine_error => |v| self.engine_error.set(v, now_ms),
+            .fuel_pct => |v| self.fuel_pct.set(v, now_ms),
             .gear => |v| self.sensor_gear.set(v, now_ms),
             .neutral => |v| self.neutral.set(v, now_ms),
         }
@@ -98,6 +100,7 @@ pub const SignalStore = struct {
             .rpm = if (rpm_fresh) @as(u16, @intFromFloat(@round(self.rpm_shown.value.?))) else null,
             .speed_mph = if (speed_fresh) units.kmhToMph(self.speed_shown.value.?) else null,
             .coolant_f = if (self.coolant_c.fresh(now_ms, max_age)) |c| units.coolantCtoF(c) else null,
+            .fuel_pct = self.fuel_pct.fresh(now_ms, max_age),
             .gear = self.pickGear(rpm_fresh and speed_fresh, neutral, now_ms),
             .lamps = .{
                 .neutral = neutral,
@@ -160,6 +163,13 @@ test "a nonzero error code lights the engine warning" {
     var f = testStore();
     f.apply(.{ .engine_error = 0x2A }, 0);
     try testing.expect(f.state(0).lamps.engine_warning);
+}
+
+test "fuel level passes through and goes stale" {
+    var f = testStore();
+    f.apply(.{ .fuel_pct = 71 }, 0);
+    try testing.expectEqual(@as(?u8, 71), f.state(500).fuel_pct);
+    try testing.expectEqual(@as(?u8, null), f.state(501).fuel_pct);
 }
 
 test "a sensor gear overrides the calculated gear" {

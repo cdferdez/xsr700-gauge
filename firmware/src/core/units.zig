@@ -4,8 +4,14 @@ pub fn celsiusToF(c: f32) f32 {
     return c * 9.0 / 5.0 + 32.0;
 }
 
+const mph_per_kmh = 0.621371;
+
 pub fn kmhToMph(kmh: f32) f32 {
-    return kmh * 0.621371;
+    return kmh * mph_per_kmh;
+}
+
+pub fn mphToKmh(mph: f32) f32 {
+    return mph / mph_per_kmh;
 }
 
 pub fn coolantCtoF(c: i16) i16 {
@@ -25,6 +31,11 @@ test "celsiusToF" {
 test "kmhToMph" {
     try expectApprox(@as(f32, 0), kmhToMph(0), 0.001);
     try expectApprox(@as(f32, 62.137), kmhToMph(100), 0.01);
+}
+
+test "mphToKmh undoes kmhToMph" {
+    try expectApprox(@as(f32, 100), mphToKmh(62.1371), 0.001);
+    try expectApprox(@as(f32, 48), mphToKmh(kmhToMph(48)), 0.001);
 }
 
 test "coolantCtoF rounds to whole degrees" {

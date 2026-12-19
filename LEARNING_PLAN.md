@@ -113,7 +113,7 @@ bikes/<name>/
 
 **B2. Data sources behind one interface**
 - Learn: choosing an implementation at runtime with a tagged union of sources (vs. the compile-time protocol choice from A7), reading files and parsing CSV.
-- Build: `src/sources/` with `sweep.zig` and `replay.zig` behind a single `Source` union, selected by `--source=sweep|replay:<file>`. Both emit `Reading`s.
+- Build: `src/sources/` with `sweep.zig` and `replay.zig` behind a single `Source` union in `src/sources.zig`, selected by `--source=sweep|replay:<file>` (`--speed=<factor>` replays faster). Both emit timed `Sample`s of `Reading`s. `Reading` gains `fuel_pct`. Replay reads the optional `gear` column as the sensor gear and scores the shown gear against `true_gear`.
 - Done when: the terminal prints a live text dashboard at 10 Hz from either source, passed through `signal_store.zig`.
 - Explain it back: what would you add to support real bike data later?
 
@@ -180,5 +180,5 @@ bikes/<name>/
 1. `cd firmware && zig build test` passes, including the Python-generated vectors.
 2. `zig build run -- --source=sweep`: bars sweep into red, gears cycle, and temp and fuel move.
 3. `zig build run -- --source=keys` responds smoothly to held ↑ and the gear keys.
-4. `zig build run -- --source=replay:../captures/synthetic/ride_01.csv` plays end to end.
+4. `zig build run -- --source=replay:../captures/synthetic/xsr700_2025/ride_01.csv` plays end to end.
 5. `--screenshot` output compared against the Paper "01 Redline" artboard.
