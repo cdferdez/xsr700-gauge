@@ -26,7 +26,6 @@ File paths in the step descriptions are as originally built; the code has since 
 
 ```
 firmware/src/
-  main.zig                 desktop simulator entry point
   core/                    module "core": portable logic that knows no specific bike
     core.zig               public API
     reading.zig            Reading (input boundary)
@@ -35,7 +34,11 @@ firmware/src/
     serial.zig + serial/   protocol contract, FrameReader, yamaha5
     signals.zig + signals/ SignalStore, gear, smoothing
   bike.zig                 module "bike": turns the chosen bikes/<name>/bike.zon into typed config
-  sources/ ui/ platform/   later stages, each its own module
+  sim/                     desktop only: the gauge-sim program, never shipped on the bike
+    main.zig               entry point: options, pacing, the main loop
+    dashboard.zig          State as one line of terminal text
+    sources.zig + sources/ Source union: sweep (test pattern), replay (CSV log)
+  ui/                      later: the LVGL screen, which ships
 ```
 
 `build.zig` gives each module only the imports it may use, so a forbidden import is a compile error.
@@ -113,7 +116,7 @@ bikes/<name>/
 
 **B2. Data sources behind one interface**
 - Learn: choosing an implementation at runtime with a tagged union of sources (vs. the compile-time protocol choice from A7), reading files and parsing CSV.
-- Build: `src/sources/` with `sweep.zig` and `replay.zig` behind a single `Source` union in `src/sources.zig`, selected by `--source=sweep|replay:<file>` (`--speed=<factor>` replays faster). Both emit timed `Sample`s of `Reading`s. `Reading` gains `fuel_pct`. Replay reads the optional `gear` column as the sensor gear and scores the shown gear against `true_gear`.
+- Build: `src/sim/sources/` with `sweep.zig` and `replay.zig` behind a single `Source` union in `src/sim/sources.zig`, selected by `--source=sweep|replay:<file>` (`--speed=<factor>` replays faster). Both emit timed `Sample`s of `Reading`s. `Reading` gains `fuel_pct`. Replay reads the optional `gear` column as the sensor gear and scores the shown gear against `true_gear`.
 - Done when: the terminal prints a live text dashboard at 10 Hz from either source, passed through `signal_store.zig`.
 - Explain it back: what would you add to support real bike data later?
 
@@ -169,7 +172,7 @@ bikes/<name>/
 ---
 
 ## Rules that keep it portable
-`core/` and `sources/` never import LVGL or SDL. Sources and protocols emit `Reading`s and never touch `State`; only `signal_store.zig` writes `State`. `ui/` only reads `State`. Unverified bike facts live in `bikes/<name>/`; `core` never imports a bike. Only `platform/sim.zig` knows it's running on a Mac.
+`core/` never imports LVGL or SDL. Sources and protocols emit `Reading`s and never touch `State`; only `signal_store.zig` writes `State`. `ui/` only reads `State`. Unverified bike facts live in `bikes/<name>/`; `core` never imports a bike. Only `sim/` knows it's running on a Mac; code that ships on the bike lives outside it.
 
 ## Risks
 - **C1 (translate-c on LVGL headers) is the biggest unknown.** The fallback is a small C shim.

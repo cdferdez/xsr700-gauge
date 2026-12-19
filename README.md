@@ -21,7 +21,7 @@ docs/
   datasheets/   transceiver / controller datasheets
   manuals/      owner's manual(s); service manual goes here once purchased
 reference/      cloned open-source projects (read-only reference, check licenses)
-firmware/       Zig firmware + desktop simulator (chip TBD: RP2350 or ESP32-P4)
+firmware/       Zig firmware + desktop simulator in src/sim/ (chip TBD: RP2350 or ESP32-P4)
 bikes/          one folder per supported bike: bike.zon (firmware + tools), sim.zon (tools only)
 tools/          Python dev tooling (test-vector generation, ride synthesis)
 hardware/       KiCad schematics/PCB
