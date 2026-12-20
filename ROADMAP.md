@@ -13,15 +13,15 @@ Each phase has exit criteria. Don't start the next phase until they are met.
 **Exit:** `docs/research/signals.md` table complete for speed, RPM, coolant and gear.
 
 ### Phase 2: Data acquisition prototype
-- [ ] ESP32-S3 dev board + L9637D (or CAN transceiver) on a breadboard
+- [ ] MCU dev board (RP2350 or ESP32-P4) + L9637D (or CAN transceiver) on a breadboard
 - [ ] Firmware prints live RPM/speed/coolant over USB serial
 - [ ] Gear calculation from RPM/speed ratio (or read directly if CAN has it)
 - [ ] Bench emulator: second board replaying captured frames (so most dev happens indoors)
 **Exit:** live, correct values on your laptop from the bike, with speed checked against GPS.
 
 ### Phase 3: Display & UI
-- [ ] Pick a display; test **outdoors at noon** (≥800 nit IPS or transflective)
-- [ ] Mock up layouts in Figma → `ui/`
+- [ ] Pick a ~4.6" 960×320 bar display; test **outdoors at noon** (≥800 nit IPS or transflective)
+- [x] Mock up layouts in Paper → `ui/concepts/` (Redline chosen)
 - [ ] LVGL UI running on hardware with emulator data
 - [ ] Brightness control (ambient light sensor), boot time < 2 s
 **Exit:** UI readable in direct sun, smooth at 30+ fps.
