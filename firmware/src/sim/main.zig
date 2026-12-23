@@ -3,16 +3,18 @@ const core = @import("core");
 const bike = @import("bike");
 const sources = @import("sources.zig");
 const dashboard = @import("dashboard.zig");
+const window = @import("window.zig");
 
 const frame_ms = 100;
 const max_csv_bytes = 64 * 1024 * 1024;
 
 const usage =
-    \\usage: gauge-sim [--source=sweep | --source=replay:<file.csv>] [--speed=<factor>]
+    \\usage: gauge-sim [--display=window|text] [--source=sweep | --source=replay:<file.csv>] [--speed=<factor>]
     \\
 ;
 
 const Options = struct {
+    display: enum { window, text } = .window,
     source: union(enum) { sweep, replay: []const u8 } = .sweep,
     speed: f32 = 1,
 };
@@ -23,6 +25,7 @@ pub fn main(init: std.process.Init) !void {
         std.debug.print(usage, .{});
         std.process.exit(2);
     };
+    if (options.display == .window) return window.run(io);
 
     var source: sources.Source = switch (options.source) {
         .sweep => .{ .sweep = .init(bike.drivetrain) },
@@ -80,7 +83,9 @@ fn parseArgs(args: std.process.Args) ?Options {
     var it = args.iterate();
     _ = it.skip();
     while (it.next()) |arg| {
-        if (std.mem.cutPrefix(u8, arg, "--source=")) |value| {
+        if (std.mem.cutPrefix(u8, arg, "--display=")) |value| {
+            options.display = std.meta.stringToEnum(@FieldType(Options, "display"), value) orelse return null;
+        } else if (std.mem.cutPrefix(u8, arg, "--source=")) |value| {
             if (std.mem.eql(u8, value, "sweep")) {
                 options.source = .sweep;
             } else if (std.mem.cutPrefix(u8, value, "replay:")) |path| {

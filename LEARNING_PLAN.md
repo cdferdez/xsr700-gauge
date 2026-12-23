@@ -36,7 +36,9 @@ firmware/src/
   bike.zig                 module "bike": turns the chosen bikes/<name>/bike.zon into typed config
   sim/                     desktop only: the gauge-sim program, never shipped on the bike
     main.zig               entry point: options, pacing, the main loop
-    dashboard.zig          State as one line of terminal text
+    dashboard.zig          State as one line of terminal text (--display=text)
+    window.zig             the LVGL window through SDL2 (--display=window, the default)
+    lv_conf.h              LVGL settings for the simulator; only overrides of LVGL's defaults
     sources.zig + sources/ Source union: sweep (test pattern), replay (CSV log)
   ui/                      later: the LVGL screen, which ships
 ```
@@ -124,7 +126,7 @@ bikes/<name>/
 
 **C1. First window (toolchain risk gate)**
 - Learn: how Zig compiles a C library (LVGL), `lv_conf.h`, linking a system library (SDL2), translating C headers into Zig (`b.addTranslateC`), and why a C shim is sometimes needed.
-- Build: `zig fetch --save` LVGL v9 (pinned). Claude writes the build wiring and walks you through it. Result: a 960×320 window with a label.
+- Build: `zig fetch --save` LVGL v9.6.1 (pinned). `build.zig` compiles LVGL's C sources into a static library linked to SDL2, and translates `lvgl.h` into the `lvgl` Zig module. `src/sim/window.zig` opens a 960×320 window with a label; `--display=text` keeps the terminal dashboard.
 - Done when: `zig build run` opens the window.
 - Explain it back: where does LVGL draw, and how do the pixels reach the window?
 

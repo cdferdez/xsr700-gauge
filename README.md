@@ -51,13 +51,13 @@ To add a package, list it under `[dependency-groups]` in `pyproject.toml` and re
 
 ### Zig firmware
 
-Zig version is pinned in `firmware/.zigversion` (0.17.1).
+Zig version is pinned in `firmware/.zigversion` (0.17.1). The simulator window needs SDL2: `brew install sdl2 pkgconf`. LVGL is fetched by `zig build` (pinned in `build.zig.zon`).
 
 ```sh
 cd firmware
 zig build test          # all unit tests, including generated vectors
-zig build run           # desktop simulator (-Dbike=<folder in bikes/>, default xsr700_2025)
-zig build run -- --source=replay:../captures/synthetic/xsr700_2025/ride_01.csv --speed=4
+zig build run           # simulator window (-Dbike=<folder in bikes/>, default xsr700_2025)
+zig build run -- --display=text --source=replay:../captures/synthetic/xsr700_2025/ride_01.csv --speed=4
 zig build vectors       # regenerate testdata/ (run inside the conda env)
 ```
 
