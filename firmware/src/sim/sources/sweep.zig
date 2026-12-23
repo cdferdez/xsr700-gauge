@@ -15,6 +15,11 @@ pub const Sweep = struct {
     const idle_rpm = 1300;
     const launch_rpm = 3000;
     const shift_rpm = 9000;
+    const coolant_min_c = 70;
+    const coolant_range_c = 40;
+    const coolant_ms_per_c = 2000;
+    const full_pct = 100;
+    const fuel_ms_per_pct = 1000;
 
     pub fn init(drivetrain: core.signals.gear.Drivetrain) Sweep {
         return .{ .drivetrain = drivetrain };
@@ -49,8 +54,8 @@ pub const Sweep = struct {
         self.buffer = .{
             .{ .rpm = @intFromFloat(rpm) },
             .{ .speed_kmh = kmh },
-            .{ .coolant_c = @intCast(70 + t / 2000 % 40) },
-            .{ .fuel_pct = @intCast(100 - t / 1000 % 101) },
+            .{ .coolant_c = @intCast(coolant_min_c + t / coolant_ms_per_c % coolant_range_c) },
+            .{ .fuel_pct = @intCast(full_pct - t / fuel_ms_per_pct % (full_pct + 1)) },
             .{ .neutral = gear == 0 },
         };
         return .{ .at_ms = t, .readings = &self.buffer, .true_gear = gear };

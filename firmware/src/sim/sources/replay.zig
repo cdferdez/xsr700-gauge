@@ -10,7 +10,7 @@ pub const Replay = struct {
     width: usize,
     /// The line last read, for error messages.
     line: usize = 1,
-    buffer: [6]core.Reading = undefined,
+    buffer: [required_readings + 1]core.Reading = undefined,
 
     pub const Error = error{ MissingColumn, WrongFieldCount, BadValue };
 
@@ -26,6 +26,7 @@ pub const Replay = struct {
     };
 
     const max_width = 16;
+    const required_readings = 5;
 
     pub fn init(csv: []const u8) Error!Replay {
         var lines = std.mem.splitScalar(u8, csv, '\n');
@@ -52,17 +53,17 @@ pub const Replay = struct {
         if (count != self.width) return error.WrongFieldCount;
 
         const c = self.columns;
-        self.buffer[0..5].* = .{
+        self.buffer[0..required_readings].* = .{
             .{ .rpm = try parse(u16, fields[c.rpm]) },
             .{ .speed_kmh = try parse(f32, fields[c.speed_kmh]) },
             .{ .coolant_c = try parse(i16, fields[c.coolant_c]) },
             .{ .fuel_pct = try parse(u8, fields[c.fuel_pct]) },
             .{ .neutral = try parse(bool, fields[c.neutral]) },
         };
-        var len: usize = 5;
+        var len: usize = required_readings;
         if (c.gear) |i| {
-            self.buffer[5] = .{ .gear = try parseSensorGear(fields[i]) };
-            len = 6;
+            self.buffer[len] = .{ .gear = try parseSensorGear(fields[i]) };
+            len += 1;
         }
 
         return .{

@@ -4,7 +4,8 @@ pub fn celsiusToF(c: f32) f32 {
     return c * 9.0 / 5.0 + 32.0;
 }
 
-const mph_per_kmh = 0.621371;
+pub const mph_per_kmh = 0.621371;
+pub const meters_per_mile = 1609.344;
 
 pub fn kmhToMph(kmh: f32) f32 {
     return kmh * mph_per_kmh;

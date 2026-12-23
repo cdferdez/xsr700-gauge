@@ -118,16 +118,14 @@ pub const SignalStore = struct {
 
 const testing = std.testing;
 
-const meters_per_mile = 1609.344;
-
 const rpm_per_mph_drivetrain = gear.Drivetrain{
     .primary = 1,
     .gears = &.{ 200, 150, 100, 80, 60, 50 },
     .final = 1,
-    .tire_circumference_m = meters_per_mile / 60.0,
+    .tire_circumference_m = units.meters_per_mile / 60.0,
 };
 
-const test_detector = gear.GearDetector.init(rpm_per_mph_drivetrain, 0.04, .{ .rpm = 50, .mph = 0.621371 }) catch unreachable;
+const test_detector = gear.GearDetector.init(rpm_per_mph_drivetrain, 0.04, .{ .rpm = 50, .mph = units.mph_per_kmh }) catch unreachable;
 
 const test_tuning = Tuning{
     .stale_after_ms = 500,

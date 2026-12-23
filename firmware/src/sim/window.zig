@@ -4,6 +4,8 @@ const lv = @import("lvgl");
 pub const width = 960;
 pub const height = 320;
 
+const max_idle_ms = lv.LV_DEF_REFR_PERIOD;
+
 const amber = 0xFFB000;
 
 /// Opens the simulator window and keeps LVGL running until it is closed.
@@ -24,6 +26,6 @@ pub fn run(io: std.Io) !void {
 
     while (true) {
         const idle_ms = lv.lv_timer_handler();
-        try io.sleep(.fromMilliseconds(@min(idle_ms, 33)), .awake);
+        try io.sleep(.fromMilliseconds(@min(idle_ms, max_idle_ms)), .awake);
     }
 }

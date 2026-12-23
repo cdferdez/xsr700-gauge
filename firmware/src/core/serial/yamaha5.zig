@@ -35,7 +35,7 @@ pub fn withChecksum(data: [frame_len - 1]u8) [frame_len]u8 {
 
 pub fn decode(bytes: [frame_len]u8) protocol.DecodeError!Frame {
     if (std.mem.allEqual(u8, &bytes, 0)) return error.EmptyFrame;
-    if (checksum(bytes[0..4]) != bytes[4]) return error.BadChecksum;
+    if (checksum(bytes[0 .. frame_len - 1]) != bytes[frame_len - 1]) return error.BadChecksum;
 
     return .{
         .rpm = @as(u16, bytes[0]) * rpm_per_count,

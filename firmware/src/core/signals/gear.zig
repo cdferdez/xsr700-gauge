@@ -1,9 +1,8 @@
 const std = @import("std");
+const units = @import("../units.zig");
 
 /// A gear is reported as a u3, so 1 through 7.
 pub const max_gears = std.math.maxInt(u3);
-
-const meters_per_mile = 1609.344;
 
 pub const Drivetrain = struct {
     primary: f32,
@@ -13,7 +12,7 @@ pub const Drivetrain = struct {
     tire_circumference_m: f32,
 
     pub fn rpmPerMph(self: Drivetrain, index: usize) f32 {
-        const wheel_rpm_per_mph = meters_per_mile / 60.0 / self.tire_circumference_m;
+        const wheel_rpm_per_mph = units.meters_per_mile / 60.0 / self.tire_circumference_m;
         return wheel_rpm_per_mph * self.primary * self.gears[index] * self.final;
     }
 };
@@ -95,7 +94,7 @@ const cp2 = Drivetrain{
     .final = 43.0 / 16.0,
     .tire_circumference_m = 1.979,
 };
-const test_resolution = Resolution{ .rpm = 50, .mph = 0.621371 };
+const test_resolution = Resolution{ .rpm = 50, .mph = units.mph_per_kmh };
 const detector = GearDetector.init(cp2, 0.04, test_resolution) catch unreachable;
 
 test "rpm per mph matches the hand calculation" {
@@ -139,12 +138,12 @@ test "never reports the wrong gear under rpm and speed quantization" {
         const want: u3 = @intCast(i + 1);
         for (4..720) |quarter_kmh| {
             const kmh = @as(f32, @floatFromInt(quarter_kmh)) / 4;
-            const true_mph = kmh * 0.621371;
+            const true_mph = units.kmhToMph(kmh);
             const true_rpm = dt.rpmPerMph(i) * true_mph;
             if (true_rpm > 10_000) break;
 
             const rpm: u16 = @intFromFloat(@round(true_rpm / 50) * 50);
-            const mph = @round(kmh) * 0.621371;
+            const mph = units.kmhToMph(@round(kmh));
             const got = detector.gear(rpm, mph);
 
             if (got) |g| try testing.expectEqual(want, g);
