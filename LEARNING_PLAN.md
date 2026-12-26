@@ -40,7 +40,10 @@ firmware/src/
     window.zig             the LVGL window through SDL2 (--display=window, the default)
     lv_conf.h              LVGL settings for the simulator; only overrides of LVGL's defaults
     sources.zig + sources/ Source union: sweep (test pattern), replay (CSV log)
-  ui/                      later: the LVGL screen, which ships
+  ui/                      module "ui": the LVGL screen, which ships; imports only lvgl
+    ui.zig                 public API
+    theme.zig              Redline palette and fonts
+    redline.zig            the Redline layout
 ```
 
 `build.zig` gives each module only the imports it may use, so a forbidden import is a compile error.

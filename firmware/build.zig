@@ -22,6 +22,13 @@ pub fn build(b: *std.Build) !void {
 
     const lvgl = try addLvgl(b, target, optimize, b.path("src/sim"));
 
+    const ui = b.createModule(.{
+        .root_source_file = b.path("src/ui/ui.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{.{ .name = "lvgl", .module = lvgl.api }},
+    });
+
     const sim = b.addExecutable(.{
         .name = "gauge-sim",
         .root_module = b.createModule(.{
@@ -32,6 +39,7 @@ pub fn build(b: *std.Build) !void {
                 .{ .name = "core", .module = core },
                 .{ .name = "bike", .module = bike },
                 .{ .name = "lvgl", .module = lvgl.api },
+                .{ .name = "ui", .module = ui },
             },
         }),
     });
